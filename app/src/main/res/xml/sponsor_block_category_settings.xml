@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:title="@string/settings_category_sponsor_block_categories_title">
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/settings_category_sponsor_block_category_sponsor_title">
+
+        <Preference
+            android:selectable="false"
+            android:summary="@string/settings_category_sponsor_block_category_sponsor_summary"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="@string/sponsor_block_category_sponsor_key"
+            android:title="@string/settings_category_sponsor_block_category_enable_title"
+            app:iconSpaceReserved="false" />
+
+        <org.schabi.newpipe.settings.custom.EditColorPreference
+            android:defaultValue="#00d400"
+            android:dependency="@string/sponsor_block_category_sponsor_key"
+            android:key="@string/sponsor_block_category_sponsor_color_key"
+            android:title="@string/settings_category_sponsor_block_category_color"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/settings_category_sponsor_block_category_intro_title">
+
+        <Preference
+            android:selectable="false"
+            android:summary="@string/settings_category_sponsor_block_category_intro_summary"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="@string/sponsor_block_category_intro_key"
+            android:title="@string/settings_category_sponsor_block_category_enable_title"
+            app:iconSpaceReserved="false" />
+
+        <org.schabi.newpipe.settings.custom.EditColorPreference
+            android:defaultValue="#00ffff"
+            android:dependency="@string/sponsor_block_category_intro_key"
+            android:key="@string/sponsor_block_category_intro_color_key"
+            android:title="@string/settings_category_sponsor_block_category_color"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/settings_category_sponsor_block_category_outro_title">
+
+        <Preference
+            android:selectable="false"
+            android:summary="@string/settings_category_sponsor_block_category_outro_summary"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="@string/sponsor_block_category_outro_key"
+            android:title="@string/settings_category_sponsor_block_category_enable_title"
+            app:iconSpaceReserved="false" />
+
+        <org.schabi.newpipe.settings.custom.EditColorPreference
+            android:defaultValue="#0202ed"
+            android:dependency="@string/sponsor_block_category_outro_key"
+            android:key="@string/sponsor_block_category_outro_color_key"
+            android:title="@string/settings_category_sponsor_block_category_color"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/settings_category_sponsor_block_category_interaction_title">
+
+        <Preference
+            android:selectable="false"
+            android:summary="@string/settings_category_sponsor_block_category_interaction_summary"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="@string/sponsor_block_category_interaction_key"
+            android:title="@string/settings_category_sponsor_block_category_enable_title"
+            app:iconSpaceReserved="false" />
+
+        <org.schabi.newpipe.settings.custom.EditColorPreference
+            android:defaultValue="#cc00ff"
+            android:dependency="@string/sponsor_block_category_interaction_key"
+            android:key="@string/sponsor_block_category_interaction_color_key"
+            android:title="@string/settings_category_sponsor_block_category_color"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/settings_category_sponsor_block_category_self_promo_title">
+
+        <Preference
+            android:selectable="false"
+            android:summary="@string/settings_category_sponsor_block_category_self_promo_summary"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="@string/sponsor_block_category_self_promo_key"
+            android:title="@string/settings_category_sponsor_block_category_enable_title"
+            app:iconSpaceReserved="false" />
+
+        <org.schabi.newpipe.settings.custom.EditColorPreference
+            android:defaultValue="#ffff00"
+            android:dependency="@string/sponsor_block_category_self_promo_key"
+            android:key="@string/sponsor_block_category_self_promo_color_key"
+            android:title="@string/settings_category_sponsor_block_category_color"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/settings_category_sponsor_block_category_non_music_title">
+
+        <Preference
+            android:selectable="false"
+            android:summary="@string/settings_category_sponsor_block_category_non_music_summary"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="@string/sponsor_block_category_non_music_key"
+            android:title="@string/settings_category_sponsor_block_category_enable_title"
+            app:iconSpaceReserved="false" />
+
+        <org.schabi.newpipe.settings.custom.EditColorPreference
+            android:defaultValue="#ff9900"
+            android:dependency="@string/sponsor_block_category_non_music_key"
+            android:key="@string/sponsor_block_category_non_music_color_key"
+            android:title="@string/settings_category_sponsor_block_category_color"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout">
+
+        <Preference
+            android:key="@string/sponsor_block_category_reset_key"
+            android:title="@string/settings_category_sponsor_block_categories_reset_colors_title"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+</PreferenceScreen>

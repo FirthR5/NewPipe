@@ -1,5 +1,6 @@
 package org.schabi.newpipe.player.playback;
 
+import android.content.Context;
 import android.os.Handler;
 import android.util.Log;
 
@@ -21,6 +22,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueueEvent.MoveEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.RemoveEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.ReorderEvent;
+import org.schabi.newpipe.util.SponsorBlockUtils;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -73,6 +75,8 @@ public class MediaSourceManager {
     private final PlaybackListener playbackListener;
     @NonNull
     private final PlayQueue playQueue;
+    @NonNull
+    private final Context context;
 
     /**
      * Determines the gap time between the playback position and the playback duration which
@@ -126,14 +130,16 @@ public class MediaSourceManager {
     private final Handler removeMediaSourceHandler = new Handler();
 
     public MediaSourceManager(@NonNull final PlaybackListener listener,
-                              @NonNull final PlayQueue playQueue) {
-        this(listener, playQueue, 400L,
+                              @NonNull final PlayQueue playQueue,
+                              @NonNull final Context context) {
+        this(listener, playQueue, context, 400L,
                 /*playbackNearEndGapMillis=*/TimeUnit.MILLISECONDS.convert(30, TimeUnit.SECONDS),
                 /*progressUpdateIntervalMillis*/TimeUnit.MILLISECONDS.convert(2, TimeUnit.SECONDS));
     }
 
     private MediaSourceManager(@NonNull final PlaybackListener listener,
                                @NonNull final PlayQueue playQueue,
+                               @NonNull final Context context,
                                final long loadDebounceMillis,
                                final long playbackNearEndGapMillis,
                                final long progressUpdateIntervalMillis) {
@@ -148,6 +154,7 @@ public class MediaSourceManager {
 
         this.playbackListener = listener;
         this.playQueue = playQueue;
+        this.context = context;
 
         this.playbackNearEndGapMillis = playbackNearEndGapMillis;
         this.progressUpdateIntervalMillis = progressUpdateIntervalMillis;
@@ -421,28 +428,33 @@ public class MediaSourceManager {
 
     private Single<ManagedMediaSource> getLoadedMediaSource(@NonNull final PlayQueueItem stream) {
         return stream.getStream()
-                .map(streamInfo -> Optional
-                        .ofNullable(playbackListener.sourceOf(stream, streamInfo))
-                        .<ManagedMediaSource>flatMap(source ->
-                                MediaItemTag.from(source.getMediaItem())
-                                        .map(tag -> {
-                                            final int serviceId = streamInfo.getServiceId();
-                                            final long expiration = System.currentTimeMillis()
-                                                    + getCacheExpirationMillis(serviceId);
-                                            return new LoadedMediaSource(source, tag, stream,
-                                                    expiration);
-                                        })
-                        )
-                        .orElseGet(() -> {
-                            final String message = "Unable to resolve source from stream info. "
-                                    + "URL: " + stream.getUrl()
-                                    + ", audio count: " + streamInfo.getAudioStreams().size()
-                                    + ", video count: " + streamInfo.getVideoOnlyStreams().size()
-                                    + ", " + streamInfo.getVideoStreams().size();
-                            return FailedMediaSource.of(stream,
-                                    new MediaSourceResolutionException(message));
-                        })
-                )
+                .map(streamInfo -> {
+                    stream.setVideoSegments(
+                            SponsorBlockUtils.getYouTubeVideoSegments(context, streamInfo));
+
+                    return Optional
+                            .ofNullable(playbackListener.sourceOf(stream, streamInfo))
+                            .<ManagedMediaSource>flatMap(source ->
+                                    MediaItemTag.from(source.getMediaItem())
+                                            .map(tag -> {
+                                                final int serviceId = streamInfo.getServiceId();
+                                                final long expiration = System.currentTimeMillis()
+                                                        + getCacheExpirationMillis(serviceId);
+                                                return new LoadedMediaSource(source, tag, stream,
+                                                        expiration);
+                                            })
+                            )
+                            .orElseGet(() -> {
+                                final String message = "Unable to resolve source from stream info. "
+                                        + "URL: " + stream.getUrl()
+                                        + ", audio count: " + streamInfo.getAudioStreams().size()
+                                        + ", video count: "
+                                        + streamInfo.getVideoOnlyStreams().size()
+                                        + ", " + streamInfo.getVideoStreams().size();
+                                return FailedMediaSource.of(stream,
+                                        new MediaSourceResolutionException(message));
+                            });
+                })
                 .onErrorReturn(throwable -> {
                     if (throwable instanceof ExtractionException) {
                         return FailedMediaSource.of(stream, new StreamInfoLoadException(throwable));

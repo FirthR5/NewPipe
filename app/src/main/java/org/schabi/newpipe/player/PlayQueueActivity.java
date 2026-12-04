@@ -46,7 +46,9 @@ import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PermissionHelper;
 import org.schabi.newpipe.util.ServiceHelper;
+import org.schabi.newpipe.util.SponsorBlockUtils;
 import org.schabi.newpipe.util.ThemeHelper;
+import org.schabi.newpipe.views.ChaptersSeekBar;
 
 import java.util.List;
 import java.util.Optional;
@@ -585,7 +587,20 @@ public final class PlayQueueActivity extends AppCompatActivity
             }
 
             scrollToSelected();
+            updateSponsorBlockSegments(info.getDuration());
         }
+    }
+
+    private void updateSponsorBlockSegments(final long duration) {
+        if (player == null) {
+            return;
+        }
+
+        final PlayQueueItem item = player.getCurrentItem();
+        ((ChaptersSeekBar) queueControlBinding.seekBar).setSponsorSegments(
+                SponsorBlockUtils.getEnabledSegmentMarkers(
+                        item == null ? null : item.getVideoSegments(), this),
+                duration);
     }
 
     @Override

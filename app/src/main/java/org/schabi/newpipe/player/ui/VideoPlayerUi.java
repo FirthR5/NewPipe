@@ -36,6 +36,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.SeekBar;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -84,6 +85,7 @@ import org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHolder;
 import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
+import org.schabi.newpipe.util.SponsorBlockUtils;
 import org.schabi.newpipe.util.external_communication.KoreUtils;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
 import org.schabi.newpipe.views.player.PlayerFastSeekOverlay;
@@ -254,6 +256,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                         .setPackage(App.PACKAGE_NAME))
         ));
         binding.switchMute.setOnClickListener(makeOnClickListener(player::toggleMute));
+        binding.switchSponsorBlocking.setOnClickListener(
+                makeOnClickListener(this::onSponsorBlockClicked));
+        binding.switchSponsorBlocking.setOnLongClickListener(this::onSponsorBlockLongClicked);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.itemsListPanel, (view, windowInsets) -> {
             final Insets cutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout());
@@ -314,6 +319,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         binding.openInBrowser.setOnClickListener(null);
         binding.playerCloseButton.setOnClickListener(null);
         binding.switchMute.setOnClickListener(null);
+        binding.switchSponsorBlocking.setOnClickListener(null);
+        binding.switchSponsorBlocking.setOnLongClickListener(null);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.itemsListPanel, null);
 
@@ -843,6 +850,64 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         super.onPrepared();
         setVideoDurationToControls((int) player.getExoPlayer().getDuration());
         binding.playbackSpeed.setText(formatSpeed(player.getPlaybackSpeed()));
+        updateSponsorBlockSegments();
+    }
+
+    private void onSponsorBlockClicked() {
+        player.onBlockingSponsorsButtonClicked();
+        updateSponsorBlockButton();
+    }
+
+    private boolean onSponsorBlockLongClicked(final View view) {
+        final boolean added = player.toggleCurrentUploaderWhitelist();
+
+        Toast.makeText(context,
+                added
+                        ? R.string.sponsor_block_uploader_added_to_whitelist_toast
+                        : R.string.sponsor_block_uploader_removed_from_whitelist_toast,
+                Toast.LENGTH_LONG).show();
+
+        updateSponsorBlockButton();
+        return true;
+    }
+
+    private void updateSponsorBlockButton() {
+        final boolean available = player.isSponsorBlockAvailable();
+        binding.switchSponsorBlocking.setVisibility(available ? View.VISIBLE : View.GONE);
+
+        if (!available) {
+            return;
+        }
+
+        final int resId;
+        switch (player.getSponsorBlockMode()) {
+            case DISABLED:
+                resId = R.drawable.ic_sponsor_block_disable;
+                break;
+            case ENABLED:
+                resId = R.drawable.ic_sponsor_block_enable;
+                break;
+            case IGNORE:
+                resId = R.drawable.ic_sponsor_block_exclude;
+                break;
+            default:
+                return;
+        }
+
+        binding.switchSponsorBlocking.setImageDrawable(
+                AppCompatResources.getDrawable(context, resId));
+    }
+
+    private void updateSponsorBlockSegments() {
+        final PlayQueueItem item = player.getCurrentItem();
+        final long duration = player.getCurrentStreamInfo()
+                .map(info -> info.getDuration())
+                .orElse(0L);
+
+        ((ChaptersSeekBar) binding.playbackSeekBar).setSponsorSegments(
+                SponsorBlockUtils.getEnabledSegmentMarkers(
+                        item == null ? null : item.getVideoSegments(), context),
+                duration);
     }
 
     @Override
@@ -1089,6 +1154,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         ((ChaptersSeekBar) binding.playbackSeekBar)
                 .setChapters(currentChapters, info.getDuration());
         binding.currentChapterTitle.setVisibility(View.GONE);
+
+        updateSponsorBlockButton();
+        updateSponsorBlockSegments();
     }
 
     private void updateStreamRelatedViews() {

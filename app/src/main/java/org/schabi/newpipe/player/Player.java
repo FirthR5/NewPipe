@@ -58,6 +58,7 @@ import android.media.AudioManager;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -72,6 +73,7 @@ import com.google.android.exoplayer2.ExoPlayer;
 import com.google.android.exoplayer2.PlaybackException;
 import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.exoplayer2.Player.PositionInfo;
+import com.google.android.exoplayer2.SeekParameters;
 import com.google.android.exoplayer2.Timeline;
 import com.google.android.exoplayer2.Tracks;
 import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector;
@@ -124,12 +126,16 @@ import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.ListHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.SerializedCache;
+import org.schabi.newpipe.util.SponsorBlockMode;
 import org.schabi.newpipe.util.StreamTypeUtil;
+import org.schabi.newpipe.util.VideoSegment;
 import org.schabi.newpipe.util.image.CoilHelper;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import coil3.target.Target;
@@ -238,6 +244,15 @@ public final class Player implements PlaybackListener, Listener {
      */
     private boolean isAudioOnly = false;
     private boolean isPrepared = false;
+
+    /*//////////////////////////////////////////////////////////////////////////
+    // SponsorBlock
+    //////////////////////////////////////////////////////////////////////////*/
+
+    @NonNull
+    private SponsorBlockMode sponsorBlockMode = SponsorBlockMode.DISABLED;
+    private int lastSkipTarget = -1;
+    private int lastCurrentProgress = -1;
 
     /*//////////////////////////////////////////////////////////////////////////
     // UIs, listeners and disposables
@@ -743,7 +758,7 @@ public final class Player implements PlaybackListener, Listener {
         }
 
         if (playQueue != null) {
-            playQueueManager = new MediaSourceManager(this, playQueue);
+            playQueueManager = new MediaSourceManager(this, playQueue, context);
         }
     }
 
@@ -1030,8 +1045,112 @@ public final class Player implements PlaybackListener, Listener {
             return;
         }
 
-        onUpdateProgress(Math.max((int) simpleExoPlayer.getCurrentPosition(), 0),
+        final int currentProgress = Math.max((int) simpleExoPlayer.getCurrentPosition(), 0);
+
+        onUpdateProgress(currentProgress,
                 (int) simpleExoPlayer.getDuration(), simpleExoPlayer.getBufferedPercentage());
+
+        skipSponsorSegment(currentProgress);
+    }
+
+    private void skipSponsorSegment(final int currentProgress) {
+        final boolean isRewind = lastCurrentProgress >= 0 && currentProgress < lastCurrentProgress;
+        lastCurrentProgress = currentProgress;
+
+        if (sponsorBlockMode != SponsorBlockMode.ENABLED || !isPrepared) {
+            return;
+        }
+
+        final VideoSegment segment = getSkippableSegment(currentProgress);
+        if (segment == null) {
+            lastSkipTarget = -1;
+            return;
+        }
+
+        int skipTarget = isRewind
+                ? (int) Math.ceil(segment.startTime) - 1
+                : (int) Math.ceil(segment.endTime);
+
+        if (skipTarget < 0) {
+            skipTarget = 0;
+        }
+
+        if (lastSkipTarget == skipTarget) {
+            return;
+        }
+
+        lastSkipTarget = skipTarget;
+
+        // temporarily force EXACT seek parameters to prevent infinite skip looping
+        final SeekParameters seekParams = simpleExoPlayer.getSeekParameters();
+        simpleExoPlayer.setSeekParameters(SeekParameters.EXACT);
+
+        seekTo(skipTarget);
+
+        simpleExoPlayer.setSeekParameters(seekParams);
+
+        showSponsorSkippedToast(segment.category);
+
+        if (DEBUG) {
+            Log.d("SPONSOR_BLOCK", "Skipped segment: currentProgress = ["
+                    + currentProgress + "], skipped to = [" + skipTarget + "]");
+        }
+    }
+
+    private void showSponsorSkippedToast(@Nullable final String category) {
+        if (!prefs.getBoolean(
+                context.getString(R.string.sponsor_block_notifications_key), false)
+                || category == null) {
+            return;
+        }
+
+        final int toastRes;
+        switch (category) {
+            case "sponsor":
+                toastRes = R.string.sponsor_block_skip_sponsor_toast;
+                break;
+            case "intro":
+                toastRes = R.string.sponsor_block_skip_intro_toast;
+                break;
+            case "outro":
+                toastRes = R.string.sponsor_block_skip_outro_toast;
+                break;
+            case "interaction":
+                toastRes = R.string.sponsor_block_skip_interaction_toast;
+                break;
+            case "selfpromo":
+                toastRes = R.string.sponsor_block_skip_self_promo_toast;
+                break;
+            case "music_offtopic":
+                toastRes = R.string.sponsor_block_skip_non_music_toast;
+                break;
+            default:
+                return;
+        }
+
+        Toast.makeText(context, toastRes, Toast.LENGTH_SHORT).show();
+    }
+
+    @Nullable
+    public VideoSegment getSkippableSegment(final int progress) {
+        if (currentItem == null) {
+            return null;
+        }
+
+        final VideoSegment[] videoSegments = currentItem.getVideoSegments();
+        if (videoSegments == null) {
+            return null;
+        }
+
+        for (final VideoSegment segment : videoSegments) {
+            if (progress < segment.startTime || progress > segment.endTime) {
+                continue;
+            }
+
+            return segment;
+        }
+
+        return null;
     }
 
     private Disposable getProgressUpdateDisposable() {
@@ -1929,6 +2048,7 @@ public final class Player implements PlaybackListener, Listener {
 
         loadCurrentThumbnail(info.getThumbnails());
         registerStreamViewed();
+        updateSponsorBlockMode(info);
 
         notifyMetadataUpdateToListeners();
         notifyAudioTrackUpdateToListeners();
@@ -2444,6 +2564,91 @@ public final class Player implements PlaybackListener, Listener {
     @Nullable
     public PlayQueueItem getCurrentItem() {
         return currentItem;
+    }
+
+    /*//////////////////////////////////////////////////////////////////////////
+    // SponsorBlock
+    //////////////////////////////////////////////////////////////////////////*/
+
+    @NonNull
+    public SponsorBlockMode getSponsorBlockMode() {
+        return sponsorBlockMode;
+    }
+
+    public void setSponsorBlockMode(@NonNull final SponsorBlockMode mode) {
+        sponsorBlockMode = mode;
+        lastSkipTarget = -1;
+    }
+
+    public boolean isSponsorBlockAvailable() {
+        return currentItem != null
+                && currentItem.getServiceId() == YouTube.getServiceId()
+                && prefs.getBoolean(
+                        context.getString(R.string.sponsor_block_enable_key), false);
+    }
+
+    public void onBlockingSponsorsButtonClicked() {
+        switch (sponsorBlockMode) {
+            case DISABLED:
+                sponsorBlockMode = SponsorBlockMode.ENABLED;
+                break;
+            case ENABLED:
+                sponsorBlockMode = SponsorBlockMode.DISABLED;
+                break;
+            case IGNORE:
+            default:
+                // ignored
+        }
+
+        lastSkipTarget = -1;
+    }
+
+    /**
+     * Adds or removes the uploader of the current stream from the SponsorBlock whitelist.
+     *
+     * @return {@code true} if the uploader was added to the whitelist, {@code false} if removed
+     */
+    public boolean toggleCurrentUploaderWhitelist() {
+        final String uploader = currentItem != null ? currentItem.getUploader() : null;
+        if (uploader == null || uploader.isEmpty()) {
+            return false;
+        }
+
+        final Set<String> whitelist = new HashSet<>(prefs.getStringSet(
+                context.getString(R.string.sponsor_block_whitelist_key), new HashSet<>()));
+
+        final boolean added;
+        if (whitelist.contains(uploader)) {
+            whitelist.remove(uploader);
+            added = false;
+        } else {
+            whitelist.add(uploader);
+            added = true;
+        }
+
+        prefs.edit()
+                .putStringSet(
+                        context.getString(R.string.sponsor_block_whitelist_key), whitelist)
+                .apply();
+
+        sponsorBlockMode = added ? SponsorBlockMode.IGNORE : SponsorBlockMode.ENABLED;
+        lastSkipTarget = -1;
+
+        return added;
+    }
+
+    private void updateSponsorBlockMode(final StreamInfo info) {
+        final Set<String> whitelist = prefs.getStringSet(
+                context.getString(R.string.sponsor_block_whitelist_key), null);
+
+        if (whitelist != null && whitelist.contains(info.getUploaderName())) {
+            setSponsorBlockMode(SponsorBlockMode.IGNORE);
+        } else {
+            setSponsorBlockMode(prefs.getBoolean(
+                    context.getString(R.string.sponsor_block_enable_key), false)
+                    ? SponsorBlockMode.ENABLED
+                    : SponsorBlockMode.DISABLED);
+        }
     }
 
     public Optional<PlayerServiceEventListener> getFragmentListener() {

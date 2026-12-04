@@ -12,6 +12,7 @@ import android.graphics.PorterDuffXfermode;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 
+import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -23,15 +24,21 @@ import java.util.List;
 /**
  * A {@link FocusAwareSeekBar} that renders narrow transparent gaps at chapter boundaries,
  * giving the seekbar a segmented "chopped" appearance.
- * Call {@link #setChapters(List, long)} whenever a new stream loads.
+ * <p>
+ * It can also render colored overlays for SponsorBlock segments.
+ * Call {@link #setChapters(List, long)} and/or {@link #setSponsorSegments(List, long)}
+ * whenever a new stream loads.
  */
 public final class ChaptersSeekBar extends FocusAwareSeekBar {
 
     private static final float GAP_WIDTH_DP = 2f;
+    private static final int SPONSOR_SEGMENT_ALPHA = 200;
 
     private final Paint gapPaint = new Paint();
+    private final Paint sponsorPaint = new Paint();
 
     @NonNull private List<StreamSegment> chapters = Collections.emptyList();
+    @NonNull private List<SponsorSegment> sponsorSegments = Collections.emptyList();
     private long durationSeconds = 0;
 
     public ChaptersSeekBar(@NonNull final Context context) {
@@ -55,6 +62,7 @@ public final class ChaptersSeekBar extends FocusAwareSeekBar {
     private void init() {
         gapPaint.setStyle(Paint.Style.FILL);
         gapPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+        sponsorPaint.setStyle(Paint.Style.FILL);
     }
 
     /**
@@ -70,9 +78,30 @@ public final class ChaptersSeekBar extends FocusAwareSeekBar {
         invalidate();
     }
 
+    /**
+     * Stores SponsorBlock segments for rendering colored overlays.
+     *
+     * @param newSegments     list of {@link SponsorSegment}s; may be empty but never null
+     * @param newDurationSecs total duration in seconds; used to compute fractional positions
+     */
+    public void setSponsorSegments(@NonNull final List<SponsorSegment> newSegments,
+                                   final long newDurationSecs) {
+        sponsorSegments = newSegments;
+        durationSeconds = newDurationSecs;
+        invalidate();
+    }
+
+    public void clearSponsorSegments() {
+        sponsorSegments = Collections.emptyList();
+        invalidate();
+    }
+
     @Override
     protected void onDraw(@NonNull final Canvas canvas) {
-        if (chapters.isEmpty() || durationSeconds <= 0) {
+        final boolean drawChapters = !chapters.isEmpty() && durationSeconds > 0;
+        final boolean drawSponsors = !sponsorSegments.isEmpty() && durationSeconds > 0;
+
+        if (!drawChapters && !drawSponsors) {
             super.onDraw(canvas);
             return;
         }
@@ -87,14 +116,36 @@ public final class ChaptersSeekBar extends FocusAwareSeekBar {
         final float trackWidth = getWidth() - paddingLeft - getPaddingRight();
 
         if (trackWidth > 0) {
-            for (final StreamSegment seg : chapters) {
-                final int startSec = seg.getStartTimeSeconds();
-                // Skip the very first position and anything at or past the end
-                if (startSec <= 0 || startSec >= durationSeconds) {
-                    continue;
+            if (drawSponsors) {
+                final float bandTop = getHeight() * 0.35f;
+                final float bandBottom = getHeight() * 0.65f;
+                for (final SponsorSegment segment : sponsorSegments) {
+                    final float left = paddingLeft
+                            + (float) (segment.startSeconds / durationSeconds) * trackWidth;
+                    final float right = paddingLeft
+                            + (float) (segment.endSeconds / durationSeconds) * trackWidth;
+                    if (right <= left) {
+                        continue;
+                    }
+                    sponsorPaint.setColor(segment.color);
+                    sponsorPaint.setAlpha(SPONSOR_SEGMENT_ALPHA);
+                    canvas.drawRect(left, bandTop, Math.min(right, getWidth()), bandBottom,
+                            sponsorPaint);
                 }
-                final float x = paddingLeft + (startSec / (float) durationSeconds) * trackWidth;
-                canvas.drawRect(x - gapHalfWidth, 0, x + gapHalfWidth, getHeight(), gapPaint);
+            }
+
+            if (drawChapters) {
+                for (final StreamSegment seg : chapters) {
+                    final int startSec = seg.getStartTimeSeconds();
+                    // Skip the very first position and anything at or past the end
+                    if (startSec <= 0 || startSec >= durationSeconds) {
+                        continue;
+                    }
+                    final float x = paddingLeft
+                            + (startSec / (float) durationSeconds) * trackWidth;
+                    canvas.drawRect(x - gapHalfWidth, 0, x + gapHalfWidth, getHeight(),
+                            gapPaint);
+                }
             }
         }
 
@@ -107,6 +158,24 @@ public final class ChaptersSeekBar extends FocusAwareSeekBar {
             canvas.translate(getPaddingLeft() - getThumbOffset(), getPaddingTop());
             thumb.draw(canvas);
             canvas.restoreToCount(thumbSave);
+        }
+    }
+
+    /**
+     * A SponsorBlock segment ready to be rendered on the seekbar.
+     */
+    public static final class SponsorSegment {
+        public final double startSeconds;
+        public final double endSeconds;
+        @ColorInt
+        public final int color;
+
+        public SponsorSegment(final double startSeconds,
+                              final double endSeconds,
+                              @ColorInt final int color) {
+            this.startSeconds = startSeconds;
+            this.endSeconds = endSeconds;
+            this.color = color;
         }
     }
 }

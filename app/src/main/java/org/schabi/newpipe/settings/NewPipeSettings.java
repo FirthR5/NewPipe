@@ -60,11 +60,25 @@ public final class NewPipeSettings {
         PreferenceManager.setDefaultValues(context, R.xml.update_settings, true);
         PreferenceManager.setDefaultValues(context, R.xml.debug_settings, true);
         PreferenceManager.setDefaultValues(context, R.xml.backup_restore_settings, true);
+        PreferenceManager.setDefaultValues(context, R.xml.sponsor_block_settings, true);
+        PreferenceManager.setDefaultValues(context, R.xml.sponsor_block_category_settings, true);
 
+        saveDefaultSponsorBlockApiUrl(context);
         saveDefaultVideoDownloadDirectory(context);
         saveDefaultAudioDownloadDirectory(context);
 
         disableMediaTunnelingIfNecessary(context);
+    }
+
+    private static void saveDefaultSponsorBlockApiUrl(final Context context) {
+        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        final String key = context.getString(R.string.sponsor_block_api_url_key);
+
+        if (!prefs.contains(key)) {
+            prefs.edit()
+                    .putString(key, context.getString(R.string.sponsor_block_default_api_url))
+                    .apply();
+        }
     }
 
     static void saveDefaultVideoDownloadDirectory(final Context context) {
