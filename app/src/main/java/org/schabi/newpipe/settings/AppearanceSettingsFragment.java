@@ -6,11 +6,13 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.preference.Preference;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.util.Constants;
+import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.ThemeHelper;
 
 public class AppearanceSettingsFragment extends BasePreferenceFragment {
@@ -52,6 +54,47 @@ public class AppearanceSettingsFragment extends BasePreferenceFragment {
                         getString(R.string.auto_device_theme_title)));
             }
         }
+
+        final Preference commentsInSidebarPreference =
+                findPreference(getString(R.string.show_comments_in_sidebar_key));
+        final Preference tabletModePreference =
+                findPreference(getString(R.string.tablet_mode_key));
+        if (commentsInSidebarPreference != null) {
+            updateCommentsInSidebarPreference(commentsInSidebarPreference,
+                    getTabletModeValue());
+            if (tabletModePreference != null) {
+                tabletModePreference.setOnPreferenceChangeListener((preference, newValue) -> {
+                    updateCommentsInSidebarPreference(commentsInSidebarPreference,
+                            newValue.toString());
+                    return true;
+                });
+            }
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        final Preference commentsInSidebarPreference =
+                findPreference(getString(R.string.show_comments_in_sidebar_key));
+        if (commentsInSidebarPreference != null) {
+            updateCommentsInSidebarPreference(commentsInSidebarPreference, getTabletModeValue());
+        }
+    }
+
+    private String getTabletModeValue() {
+        return defaultPreferences.getString(getString(R.string.tablet_mode_key),
+                getString(R.string.tablet_mode_auto_key));
+    }
+
+    private void updateCommentsInSidebarPreference(
+            @NonNull final Preference preference,
+            @NonNull final String tabletModeValue) {
+        final boolean enabled = DeviceUtils.isTablet(requireContext(), tabletModeValue);
+        preference.setEnabled(enabled);
+        preference.setSummary(enabled
+                ? R.string.show_comments_in_sidebar_summary
+                : R.string.show_comments_in_sidebar_tablet_only);
     }
 
     @Override

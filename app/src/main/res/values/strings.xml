@@ -93,6 +93,11 @@
     <string name="ignore_hardware_media_buttons_summary">Useful, for instance, if you are using a headset with broken physical buttons</string>
     <string name="show_comments_title">Show comments</string>
     <string name="show_comments_summary">Turn off to hide comments</string>
+    <string name="show_comments_in_sidebar_title">Show comments in sidebar</string>
+    <string name="show_comments_in_sidebar_summary">Show comments in the sidebar next to the video when using tablet mode</string>
+    <string name="show_comments_in_sidebar_tablet_only">Available only in tablet mode</string>
+    <string name="sidebar_comments_tab_title">Comments</string>
+    <string name="sidebar_related_tab_title">Related</string>
     <string name="show_next_and_similar_title">Show \'Next\' and \'Similar\' videos</string>
     <string name="show_description_title">Show description</string>
     <string name="show_description_summary">Turn off to hide video description and additional information</string>

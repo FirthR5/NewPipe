@@ -615,12 +615,41 @@
 
         </org.schabi.newpipe.views.FocusAwareCoordinator>
 
-        <androidx.fragment.app.FragmentContainerView
+        <LinearLayout
             android:id="@+id/relatedItemsLayout"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginTop="10dp"
-            android:layout_weight="3" />
+            android:layout_weight="3"
+            android:orientation="vertical">
+
+            <com.google.android.material.tabs.TabLayout
+                android:id="@+id/sidebar_tab_layout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                app:tabBackground="?attr/windowBackground"
+                app:tabGravity="fill"
+                app:tabIndicatorGravity="top"
+                app:tabMode="fixed"
+                tools:visibility="visible" />
+
+            <androidx.fragment.app.FragmentContainerView
+                android:id="@+id/sidebar_comments_layout"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+            <androidx.fragment.app.FragmentContainerView
+                android:id="@+id/sidebar_related_layout"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </LinearLayout>
     </LinearLayout>
 
 

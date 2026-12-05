@@ -41,6 +41,14 @@
         app:iconSpaceReserved="false"
         app:useSimpleSummaryProvider="true" />
 
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="@string/show_comments_in_sidebar_key"
+        android:summary="@string/show_comments_in_sidebar_summary"
+        android:title="@string/show_comments_in_sidebar_title"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+
     <ListPreference
         android:defaultValue="@string/list_view_mode_value"
         android:entries="@array/list_view_mode_description"
