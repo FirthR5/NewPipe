@@ -163,9 +163,12 @@ public final class VideoDetailFragment
 
     // tabs
     private boolean showComments;
+    private boolean showCommentsInSidebar;
     private boolean showRelatedItems;
     private boolean showDescription;
     private String selectedTabTag;
+    @Nullable
+    private VideoDetailSidebar sidebar;
     @AttrRes
     @NonNull
     final List<Integer> tabIcons = new ArrayList<>();
@@ -179,6 +182,9 @@ public final class VideoDetailFragment
             (sharedPreferences, key) -> {
                 if (getString(R.string.show_comments_key).equals(key)) {
                     showComments = sharedPreferences.getBoolean(key, true);
+                    tabSettingsChanged = true;
+                } else if (getString(R.string.show_comments_in_sidebar_key).equals(key)) {
+                    showCommentsInSidebar = sharedPreferences.getBoolean(key, true);
                     tabSettingsChanged = true;
                 } else if (getString(R.string.show_next_video_key).equals(key)) {
                     showRelatedItems = sharedPreferences.getBoolean(key, true);
@@ -319,6 +325,8 @@ public final class VideoDetailFragment
 
         final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
         showComments = prefs.getBoolean(getString(R.string.show_comments_key), true);
+        showCommentsInSidebar = prefs.getBoolean(
+                getString(R.string.show_comments_in_sidebar_key), true);
         showRelatedItems = prefs.getBoolean(getString(R.string.show_next_video_key), true);
         showDescription = prefs.getBoolean(getString(R.string.show_description_key), true);
         selectedTabTag = prefs.getString(
@@ -435,6 +443,7 @@ public final class VideoDetailFragment
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        sidebar = null;
         binding = null;
     }
 
@@ -624,6 +633,14 @@ public final class VideoDetailFragment
         pageAdapter = new TabAdapter(getChildFragmentManager());
         binding.viewPager.setAdapter(pageAdapter);
         binding.tabLayout.setupWithViewPager(binding.viewPager);
+
+        if (binding.relatedItemsLayout != null) {
+            sidebar = new VideoDetailSidebar(binding.relatedItemsLayout,
+                    binding.sidebarTabLayout,
+                    binding.sidebarCommentsLayout,
+                    binding.sidebarRelatedLayout,
+                    getChildFragmentManager());
+        }
 
         binding.detailThumbnailRootLayout.requestFocus();
 
@@ -898,7 +915,7 @@ public final class VideoDetailFragment
         tabIcons.clear();
         tabContentDescriptions.clear();
 
-        if (shouldShowComments()) {
+        if (shouldShowComments() && !isCommentsInSidebar()) {
             pageAdapter.addFragment(
                     CommentsFragment.getInstance(serviceId, url, title), COMMENTS_TAB_TAG);
             tabIcons.add(R.drawable.ic_comment);
@@ -952,15 +969,12 @@ public final class VideoDetailFragment
     }
 
     private void updateTabs(@NonNull final StreamInfo info) {
-        if (showRelatedItems) {
-            if (binding.relatedItemsLayout == null) { // phone
+        if (binding.relatedItemsLayout == null) { // phone
+            if (showRelatedItems) {
                 pageAdapter.updateItem(RELATED_TAB_TAG, RelatedItemsFragment.getInstance(info));
-            } else { // tablet + TV
-                getChildFragmentManager().beginTransaction()
-                        .replace(R.id.relatedItemsLayout, RelatedItemsFragment.getInstance(info))
-                        .commitAllowingStateLoss();
-                binding.relatedItemsLayout.setVisibility(isFullscreen() ? View.GONE : View.VISIBLE);
             }
+        } else { // tablet + TV
+            updateSidebar(info);
         }
 
         if (showDescription) {
@@ -972,6 +986,34 @@ public final class VideoDetailFragment
         updateTabLayoutVisibility();
         pageAdapter.notifyDataSetUpdate();
         updateTabIconsAndContentDescriptions();
+    }
+
+    private void updateSidebar(@NonNull final StreamInfo info) {
+        if (sidebar == null) {
+            return;
+        }
+
+        final boolean showCommentsPane = isCommentsInSidebar();
+        final boolean showRelatedPane = showRelatedItems;
+
+        sidebar.update(showCommentsPane, showRelatedPane,
+                showCommentsPane
+                        ? CommentsFragment.getInstance(serviceId, url, title)
+                        : null,
+                showRelatedPane
+                        ? RelatedItemsFragment.getInstance(info)
+                        : null);
+        sidebar.setVisible(isSidebarContentAvailable() && !isFullscreen());
+    }
+
+    private boolean isCommentsInSidebar() {
+        return showCommentsInSidebar && shouldShowComments()
+                && binding != null && binding.relatedItemsLayout != null;
+    }
+
+    private boolean isSidebarContentAvailable() {
+        return binding != null && binding.relatedItemsLayout != null
+                && (isCommentsInSidebar() || showRelatedItems);
     }
 
     private boolean shouldShowComments() {
@@ -1031,6 +1073,19 @@ public final class VideoDetailFragment
     }
 
     public void scrollToComment(final CommentsInfoItem comment) {
+        if (isCommentsInSidebar() && sidebar != null) {
+            sidebar.selectComments();
+            final Fragment fragment = sidebar.getCommentsFragment();
+            if (!(fragment instanceof CommentsFragment)) {
+                return;
+            }
+
+            if (((CommentsFragment) fragment).scrollToComment(comment)) {
+                binding.appBarLayout.setExpanded(false, false);
+            }
+            return;
+        }
+
         final int commentsTabPos = pageAdapter.getItemPositionByTitle(COMMENTS_TAB_TAG);
         final Fragment fragment = pageAdapter.getItem(commentsTabPos);
         if (!(fragment instanceof CommentsFragment)) {
@@ -1417,8 +1472,9 @@ public final class VideoDetailFragment
         super.handleError();
         setErrorImage(R.drawable.not_available_monkey);
 
-        if (binding.relatedItemsLayout != null) { // hide related streams for tablets
-            binding.relatedItemsLayout.setVisibility(View.INVISIBLE);
+        if (binding.relatedItemsLayout != null) { // hide sidebar content for tablets
+            binding.relatedItemsLayout.setVisibility(isSidebarContentAvailable()
+                    ? View.INVISIBLE : View.GONE);
         }
 
         // hide comments / related streams / description tabs
@@ -1511,7 +1567,7 @@ public final class VideoDetailFragment
         binding.detailSecondaryControlPanel.setVisibility(View.GONE);
 
         if (binding.relatedItemsLayout != null) {
-            if (showRelatedItems) {
+            if (isSidebarContentAvailable()) {
                 binding.relatedItemsLayout.setVisibility(
                         isFullscreen() ? View.GONE : View.INVISIBLE);
             } else {
@@ -1928,11 +1984,8 @@ public final class VideoDetailFragment
         }
 
         if (binding.relatedItemsLayout != null) {
-            if (showRelatedItems) {
-                binding.relatedItemsLayout.setVisibility(fullscreen ? View.GONE : View.VISIBLE);
-            } else {
-                binding.relatedItemsLayout.setVisibility(View.GONE);
-            }
+            binding.relatedItemsLayout.setVisibility(isSidebarContentAvailable() && !fullscreen
+                    ? View.VISIBLE : View.GONE);
         }
         scrollToTop();
 
