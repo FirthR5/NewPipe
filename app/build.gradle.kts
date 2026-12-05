@@ -302,6 +302,9 @@ dependencies {
     // Properly restarting
     implementation(libs.jakewharton.phoenix)
 
+    // Event bus used by advanced comment handling
+    implementation(libs.greenrobot.eventbus)
+
     // Reactive extensions for Java VM
     implementation(libs.reactivex.rxjava)
     implementation(libs.reactivex.rxandroid)

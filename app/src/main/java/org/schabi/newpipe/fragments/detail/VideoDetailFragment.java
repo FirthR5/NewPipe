@@ -83,9 +83,9 @@ import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.StreamType;
 import org.schabi.newpipe.extractor.stream.VideoStream;
 import org.schabi.newpipe.fragments.BackPressable;
-import org.schabi.newpipe.fragments.BaseStateFragment;
 import org.schabi.newpipe.fragments.EmptyFragment;
 import org.schabi.newpipe.fragments.MainFragment;
+import org.schabi.newpipe.extras.fragments.ExtrasHostFragment;
 import org.schabi.newpipe.fragments.list.comments.CommentsFragment;
 import org.schabi.newpipe.fragments.list.videos.RelatedItemsFragment;
 import org.schabi.newpipe.ktx.AnimationType;
@@ -114,6 +114,7 @@ import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PermissionHelper;
 import org.schabi.newpipe.util.PlayButtonHelper;
+import org.schabi.newpipe.util.ReturnYouTubeDislikeUtils;
 import org.schabi.newpipe.util.StreamTypeUtil;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.util.external_communication.KoreUtils;
@@ -131,12 +132,13 @@ import java.util.function.Consumer;
 
 import coil3.util.CoilUtils;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 public final class VideoDetailFragment
-        extends BaseStateFragment<StreamInfo>
+        extends ExtrasVideoDetailFragment
         implements BackPressable,
         PlayerServiceExtendedEventListener,
         OnKeyDownListener {
@@ -210,6 +212,8 @@ public final class VideoDetailFragment
     @Nullable
     private StreamInfo currentInfo = null;
     private Disposable currentWorker;
+    @Nullable
+    private Disposable dislikeDisposable;
     @NonNull
     private final CompositeDisposable disposables = new CompositeDisposable();
     @Nullable
@@ -344,6 +348,7 @@ public final class VideoDetailFragment
     public View onCreateView(@NonNull final LayoutInflater inflater, final ViewGroup container,
                              final Bundle savedInstanceState) {
         binding = FragmentVideoDetailBinding.inflate(inflater, container, false);
+        extrasSetBinding(binding);
         return binding.getRoot();
     }
 
@@ -420,9 +425,13 @@ public final class VideoDetailFragment
         if (currentWorker != null) {
             currentWorker.dispose();
         }
+        if (dislikeDisposable != null) {
+            dislikeDisposable.dispose();
+        }
         disposables.clear();
         positionSubscriber = null;
         currentWorker = null;
+        dislikeDisposable = null;
         bottomSheetBehavior.removeBottomSheetCallback(bottomSheetCallback);
 
         if (activity.isFinishing()) {
@@ -703,6 +712,10 @@ public final class VideoDetailFragment
 
     @Override
     public boolean onBackPressed() {
+        if (extrasOnBackPressed()) {
+            return true;
+        }
+
         if (DEBUG) {
             Log.d(TAG, "onBackPressed() called");
         }
@@ -899,8 +912,8 @@ public final class VideoDetailFragment
         tabContentDescriptions.clear();
 
         if (shouldShowComments()) {
-            pageAdapter.addFragment(
-                    CommentsFragment.getInstance(serviceId, url, title), COMMENTS_TAB_TAG);
+            pageAdapter.addFragment(ExtrasHostFragment.newInstance(
+                    CommentsFragment.getInstance(serviceId, url, title)), COMMENTS_TAB_TAG);
             tabIcons.add(R.drawable.ic_comment);
             tabContentDescriptions.add(R.string.comments_tab_description);
         }
@@ -1533,6 +1546,7 @@ public final class VideoDetailFragment
 
         currentInfo = info;
         setInitialData(info.getServiceId(), info.getOriginalUrl(), info.getName(), playQueue);
+        loadReturnYouTubeDislike(info);
 
         updateTabs(info);
 
@@ -1649,6 +1663,42 @@ public final class VideoDetailFragment
         binding.detailControlsPopup.setVisibility(noVideoStreams ? View.GONE : View.VISIBLE);
         binding.detailThumbnailPlayButton.setImageResource(
                 noVideoStreams ? R.drawable.ic_headset_shadow : R.drawable.ic_play_arrow_shadow);
+    }
+
+    private void loadReturnYouTubeDislike(@NonNull final StreamInfo info) {
+        if (info.getDislikeCount() != -1) {
+            return;
+        }
+
+        final Context context = getContext();
+        if (context == null) {
+            return;
+        }
+
+        if (dislikeDisposable != null) {
+            dislikeDisposable.dispose();
+        }
+
+        dislikeDisposable = Single.fromCallable(
+                        () -> ReturnYouTubeDislikeUtils.getDislikes(context, info))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(dislikes -> {
+                    if (dislikes < 0 || binding == null || currentInfo != info || !isAdded()) {
+                        return;
+                    }
+
+                    info.setDislikeCount(dislikes);
+                    binding.detailThumbsDownCountView.setText(
+                            Localization.shortCount(requireContext(), dislikes));
+                    binding.detailThumbsDownCountView.setVisibility(View.VISIBLE);
+                    binding.detailThumbsDownImgView.setVisibility(View.VISIBLE);
+                    binding.detailThumbsDisabledView.setVisibility(View.GONE);
+                }, throwable -> {
+                    if (DEBUG) {
+                        Log.w(TAG, "Could not load ReturnYouTubeDislike count", throwable);
+                    }
+                });
     }
 
     private void displayUploaderAsSubChannel(final StreamInfo info) {

@@ -31,6 +31,7 @@ import org.schabi.newpipe.error.ReCaptchaActivity
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
+import org.schabi.newpipe.extras.bus.ExtrasSharedPrefsListenerToEventsBridge
 import org.schabi.newpipe.ktx.hasAssignableCause
 import org.schabi.newpipe.settings.NewPipeSettings
 import org.schabi.newpipe.util.BridgeStateSaverInitializer
@@ -65,6 +66,7 @@ open class App :
         private set
     var notificationsRequested = false
         private set
+    private var extrasPrefsListener: ExtrasSharedPrefsListenerToEventsBridge? = null
 
     fun setNotificationsRequested() {
         notificationsRequested = true
@@ -95,6 +97,11 @@ open class App :
 
         // Initialize settings first because other initializations can use its values
         NewPipeSettings.initSettings(this)
+
+        val prefsListener = ExtrasSharedPrefsListenerToEventsBridge(this)
+        extrasPrefsListener = prefsListener
+        PreferenceManager.getDefaultSharedPreferences(this)
+            .registerOnSharedPreferenceChangeListener(prefsListener)
 
         NewPipe.init(
             getDownloader(),

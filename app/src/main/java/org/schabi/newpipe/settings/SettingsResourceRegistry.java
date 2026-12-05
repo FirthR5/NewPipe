@@ -44,6 +44,7 @@ public final class SettingsResourceRegistry {
         add(BackupRestoreSettingsFragment.class, R.xml.backup_restore_settings);
         add(SponsorBlockSettingsFragment.class, R.xml.sponsor_block_settings);
         add(SponsorBlockCategoriesSettingsFragment.class, R.xml.sponsor_block_category_settings);
+        add(ExtrasSettingsFragment.class, R.xml.extras_settings);
     }
 
     private SettingRegistryEntry add(

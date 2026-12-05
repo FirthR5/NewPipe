@@ -1548,4 +1548,10 @@
     <string name="sponsor_block_category_non_music_color_key" translatable="false">sponsor_block_category_music_color</string>
     <string name="sponsor_block_whitelist_key" translatable="false">sponsor_block_whitelist</string>
     <string name="sponsor_block_clear_whitelist_key" translatable="false">sponsor_block_clear_whitelist</string>
+
+    <!-- Extras and BravePipe-derived features -->
+    <string name="enable_return_youtube_dislike_key" translatable="false">enable_return_youtube_dislike</string>
+    <string name="hide_paid_content_key" translatable="false">hide_paid_content</string>
+    <string name="comment_replies_same_window_key" translatable="false">comment_replies_same_window</string>
+    <string name="scroll_only_below_player_key" translatable="false">scroll_only_below_player</string>
 </resources>

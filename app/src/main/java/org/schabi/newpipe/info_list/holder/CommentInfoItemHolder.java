@@ -19,6 +19,8 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.FragmentActivity;
 
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.extras.bus.ExtrasBus;
+import org.schabi.newpipe.extras.bus.events.ExtrasEvents;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
 import org.schabi.newpipe.info_list.InfoItemBuilder;
@@ -178,8 +180,12 @@ public class CommentInfoItemHolder extends InfoItemHolder {
     }
 
     private void openCommentReplies(@NonNull final CommentsInfoItem item) {
-        NavigationHelper.openCommentRepliesFragment((FragmentActivity) itemBuilder.getContext(),
-                item);
+        if (ExtrasBus.Helpers.isPrefCommentRepliesSameWindowEnabled()) {
+            ExtrasBus.getBus().post(new ExtrasEvents.EventShowCommentRepliesFragment(item));
+        } else {
+            NavigationHelper.openCommentRepliesFragment((FragmentActivity) itemBuilder.getContext(),
+                    item);
+        }
     }
 
     private void allowLinkFocus() {

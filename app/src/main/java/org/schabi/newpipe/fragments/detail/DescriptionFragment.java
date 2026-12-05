@@ -20,7 +20,7 @@ import org.schabi.newpipe.util.Localization;
 
 import java.util.List;
 
-public class DescriptionFragment extends BaseDescriptionFragment {
+public class DescriptionFragment extends ExtrasDescriptionFragment {
 
     @State
     StreamInfo streamInfo;

@@ -958,4 +958,18 @@
     <string name="settings_category_sponsor_block_category_non_music_title">Music: Non-Music Section</string>
     <string name="settings_category_sponsor_block_category_non_music_summary">Only for use in music videos. This includes introductions or outros in music videos.</string>
     <string name="invalid_color_toast">Invalid color</string>
+
+    <!-- Extras and BravePipe-derived features -->
+    <string name="extras">Extras</string>
+    <string name="extras_todo_summary">Tweaks, workarounds, and other miscellaneous settings belong here.</string>
+    <string name="experimental_settings">Experimental Settings</string>
+    <string name="enable_return_youtube_dislike_title">Show Dislike Count</string>
+    <string name="enable_return_youtube_dislike_summary">Use the ReturnYouTubeDislike API to show the amount of dislikes for a video. This only works for YouTube videos.\n<b>WARNING: Your IP address will be visible to the API. Use at your own risk!</b></string>
+    <string name="hide_paid_content_title">Hide Paid Content Videos</string>
+    <string name="hide_paid_content_summary">Hide YouTube members-only and paid videos from lists. Requires a restart to update already loaded content.</string>
+    <string name="settings_category_comment_view_handling_title">Comment View Handling</string>
+    <string name="comment_replies_same_window_title">Comment Replies same window</string>
+    <string name="comment_replies_same_window_summary">Show comment replies inside the comments tab instead of opening a new screen.</string>
+    <string name="scroll_only_below_player_title">Scroll only below player</string>
+    <string name="scroll_only_below_player_summary">Keep the player fixed and only scroll the comments, related videos, or description. Requires an app restart.</string>
 </resources>

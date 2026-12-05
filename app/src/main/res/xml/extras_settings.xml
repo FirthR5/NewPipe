@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:title="@string/extras">
+
+    <Preference
+        android:persistent="false"
+        android:selectable="false"
+        android:summary="@string/extras_todo_summary"
+        app:iconSpaceReserved="false" />
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/experimental_settings"
+        app:iconSpaceReserved="false">
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="@string/enable_return_youtube_dislike_key"
+            android:summary="@string/enable_return_youtube_dislike_summary"
+            android:title="@string/enable_return_youtube_dislike_title"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="@string/hide_paid_content_key"
+            android:summary="@string/hide_paid_content_summary"
+            android:title="@string/hide_paid_content_title"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/settings_category_comment_view_handling_title"
+        app:iconSpaceReserved="false">
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="@string/comment_replies_same_window_key"
+            android:summary="@string/comment_replies_same_window_summary"
+            android:title="@string/comment_replies_same_window_title"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:dependency="@string/comment_replies_same_window_key"
+            android:key="@string/scroll_only_below_player_key"
+            android:summary="@string/scroll_only_below_player_summary"
+            android:title="@string/scroll_only_below_player_title"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+    </PreferenceCategory>
+</PreferenceScreen>
