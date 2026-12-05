@@ -6,6 +6,8 @@ import android.view.View;
 import android.view.ViewTreeObserver;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
 import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
@@ -150,8 +152,34 @@ public abstract class ExtrasVideoDetailFragment extends BaseStateFragment<Stream
         if (binding == null) {
             return;
         }
-        replaceCommentsFragmentInViewPager(event.item,
-                binding.viewPager.getAdapter(), binding.viewPager);
+
+        final ExtrasHostFragment hostFragment = getCommentsHostFragment();
+        if (hostFragment != null) {
+            hostFragment.replaceFragment(new CommentRepliesFragment(event.item), true);
+        }
+    }
+
+    /**
+     * Returns the host fragment currently displaying the comments, so that same-window replies can
+     * be opened in the correct place (the video tabs or the tablet sidebar).
+     *
+     * @return the host fragment showing the comments, or {@code null} if comments are not shown
+     */
+    @Nullable
+    protected ExtrasHostFragment getCommentsHostFragment() {
+        if (binding == null) {
+            return null;
+        }
+
+        final PagerAdapter pagerAdapter = binding.viewPager.getAdapter();
+        if (!(pagerAdapter instanceof TabAdapter)) {
+            return null;
+        }
+
+        final Fragment currentFragment = ((TabAdapter) pagerAdapter)
+                .getItem(binding.viewPager.getCurrentItem());
+        return currentFragment instanceof ExtrasHostFragment
+                ? (ExtrasHostFragment) currentFragment : null;
     }
 
     public void replaceCommentsFragmentInViewPager(@NonNull final CommentsInfoItem comment,

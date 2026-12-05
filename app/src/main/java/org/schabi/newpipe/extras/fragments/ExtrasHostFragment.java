@@ -30,6 +30,11 @@ public class ExtrasHostFragment extends ExtrasBackStackFragment {
         return view;
     }
 
+    @Nullable
+    public Fragment getHostedFragment() {
+        return getChildFragmentManager().findFragmentById(R.id.hosted_fragment);
+    }
+
     public void replaceFragment(final Fragment newFragment, final boolean addToBackStack) {
         if (addToBackStack) {
             getChildFragmentManager().beginTransaction()

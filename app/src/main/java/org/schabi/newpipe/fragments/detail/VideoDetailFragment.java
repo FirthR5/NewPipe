@@ -1011,12 +1011,25 @@ public final class VideoDetailFragment
 
         sidebar.update(showCommentsPane, showRelatedPane,
                 showCommentsPane
-                        ? CommentsFragment.getInstance(serviceId, url, title)
+                        ? ExtrasHostFragment.newInstance(
+                                CommentsFragment.getInstance(serviceId, url, title))
                         : null,
                 showRelatedPane
                         ? RelatedItemsFragment.getInstance(info)
                         : null);
         sidebar.setVisible(isSidebarContentAvailable() && !isFullscreen());
+    }
+
+    @Override
+    @Nullable
+    protected ExtrasHostFragment getCommentsHostFragment() {
+        if (isCommentsInSidebar() && sidebar != null) {
+            final Fragment fragment = sidebar.getCommentsFragment();
+            if (fragment instanceof ExtrasHostFragment) {
+                return (ExtrasHostFragment) fragment;
+            }
+        }
+        return super.getCommentsHostFragment();
     }
 
     private boolean isCommentsInSidebar() {
@@ -1088,7 +1101,7 @@ public final class VideoDetailFragment
     public void scrollToComment(final CommentsInfoItem comment) {
         if (isCommentsInSidebar() && sidebar != null) {
             sidebar.selectComments();
-            final Fragment fragment = sidebar.getCommentsFragment();
+            final Fragment fragment = unwrapCommentsHost(sidebar.getCommentsFragment());
             if (!(fragment instanceof CommentsFragment)) {
                 return;
             }
@@ -1100,7 +1113,7 @@ public final class VideoDetailFragment
         }
 
         final int commentsTabPos = pageAdapter.getItemPositionByTitle(COMMENTS_TAB_TAG);
-        final Fragment fragment = pageAdapter.getItem(commentsTabPos);
+        final Fragment fragment = unwrapCommentsHost(pageAdapter.getItem(commentsTabPos));
         if (!(fragment instanceof CommentsFragment)) {
             return;
         }
@@ -1110,6 +1123,14 @@ public final class VideoDetailFragment
             binding.appBarLayout.setExpanded(false, false);
             binding.viewPager.setCurrentItem(commentsTabPos, false);
         }
+    }
+
+    @Nullable
+    private static Fragment unwrapCommentsHost(@Nullable final Fragment fragment) {
+        if (fragment instanceof ExtrasHostFragment) {
+            return ((ExtrasHostFragment) fragment).getHostedFragment();
+        }
+        return fragment;
     }
 
     /*//////////////////////////////////////////////////////////////////////////
