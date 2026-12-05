@@ -21,6 +21,7 @@ import android.webkit.CookieManager;
 
 import androidx.annotation.Dimension;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
@@ -251,10 +252,14 @@ public final class DeviceUtils {
     public static boolean isTablet(@NonNull final Context context) {
         final String tabletModeSetting = PreferenceManager.getDefaultSharedPreferences(context)
                 .getString(context.getString(R.string.tablet_mode_key), "");
+        return isTablet(context, tabletModeSetting);
+    }
 
-        if (tabletModeSetting.equals(context.getString(R.string.tablet_mode_on_key))) {
+    public static boolean isTablet(@NonNull final Context context,
+                                   @Nullable final String tabletModeSetting) {
+        if (context.getString(R.string.tablet_mode_on_key).equals(tabletModeSetting)) {
             return true;
-        } else if (tabletModeSetting.equals(context.getString(R.string.tablet_mode_off_key))) {
+        } else if (context.getString(R.string.tablet_mode_off_key).equals(tabletModeSetting)) {
             return false;
         }
 
